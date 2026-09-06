@@ -4,7 +4,7 @@ import tailwind from '@astrojs/tailwind';
 import mdx from '@astrojs/mdx';
 
 export default defineConfig({
-  site: 'https://nutrinook.netlify.app', // ⬅️ change to your real domain
+  site: 'https://nutrinook.vercel.app', // ⬅️ update if you attach a custom domain in Vercel
   output: 'static',    // default, but explicit
   outDir: './dist',    // ensures output goes to /dist
   integrations: [tailwind(), mdx(), sitemap()
