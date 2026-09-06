@@ -7,7 +7,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwind from '@astrojs/tailwind';
 import mdx from '@astrojs/mdx';
 
-const SITE_URL = 'https://nutrinook.vercel.app'; // ⬅️ update if you attach a custom domain in Vercel
+const SITE_URL = 'https://nutri-nook.vercel.app'; // ⬅️ update if you attach a custom domain in Vercel
 
 // Build a { slug: date } map from post front-matter so the sitemap can carry
 // a real <lastmod> per post instead of no date at all — this is one of the
