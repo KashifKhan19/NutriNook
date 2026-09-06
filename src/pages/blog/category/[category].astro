@@ -1,0 +1,80 @@
+---
+import Base from '../../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+// Build pages for each unique category slug
+export async function getStaticPaths() {
+  const posts = await getCollection('posts');
+
+  // helper: normalize a slug from front-matter or category text
+  const toSlug = (p) =>
+    (p.data.categorySlug ??
+      (p.data.category || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '')
+    );
+
+  const slugs = Array.from(new Set(posts.map(toSlug))).filter(Boolean);
+
+  return slugs.map((slug) => ({
+    params: { category: slug }, // e.g. /blog/category/cooking
+  }));
+}
+
+// Page data
+const { category } = Astro.params;
+const posts = await getCollection('posts');
+
+const toSlug = (p) =>
+  (p.data.categorySlug ??
+    (p.data.category || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')
+  );
+
+const filtered = posts.filter((p) => toSlug(p) === category);
+
+// Pretty category name for the header
+const prettyName =
+  filtered[0]?.data.category ??
+  category.charAt(0).toUpperCase() + category.slice(1).replace(/-/g, ' ');
+
+// small helper for Unsplash & fallbacks
+const imgSrc = (url) => {
+  if (!url) return '/images/placeholder.svg';
+  return url.includes('images.unsplash.com')
+    ? `${url}${url.includes('?') ? '&' : '?'}auto=format&fit=crop&w=1200&q=80`
+    : url;
+};
+---
+
+<Base title={`${prettyName} Articles | NutriNook`} description={`Browse ${prettyName} tips, guides, and insights.`}>
+  <h1 class="text-3xl font-bold mb-6">{prettyName} Blogs</h1>
+
+  {filtered.length === 0 ? (
+    <p>No posts in this category yet.</p>
+  ) : (
+    <div class="grid md:grid-cols-3 gap-6">
+      {filtered
+        .sort((a, b) => b.data.date.localeCompare(a.data.date))
+        .map((p) => (
+          <a href={`/blog/${p.slug}/`} class="group border rounded-2xl overflow-hidden hover:shadow-lg transition">
+            <img
+              src={imgSrc(p.data.hero)}
+              alt={p.data.alt ?? p.data.title}
+              class="w-full h-44 object-cover"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='/images/placeholder.svg';"
+            />
+            <div class="p-4">
+              <p class="text-[11px] uppercase tracking-wide text-emerald-600">{p.data.category}</p>
+              <h2 class="font-semibold mt-2 group-hover:underline">{p.data.title}</h2>
+              <p class="text-sm text-gray-600 dark:text-gray-300 line-clamp-3">{p.data.description}</p>
+            </div>
+          </a>
+        ))}
+    </div>
+  )}
+</Base>

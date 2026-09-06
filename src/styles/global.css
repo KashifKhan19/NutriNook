@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- Base ---------- */
+@layer base {
+  .container { @apply max-w-6xl mx-auto px-4; }
+
+  .prose h1 { @apply text-3xl md:text-4xl font-extrabold; }
+  .prose h2 { @apply text-2xl font-bold mt-6; }
+  .prose h3 { @apply text-xl font-semibold mt-4; }
+  .prose p  { @apply leading-7 my-3; }
+  .prose a  { @apply text-emerald-700 dark:text-emerald-400 underline-offset-2 hover:underline; }
+  .prose img { @apply rounded-xl border my-4; max-width: 550px; width:100%; height:auto; }
+
+  blockquote { @apply border-l-4 border-emerald-500 pl-4 italic text-gray-700 dark:text-gray-200; }
+
+  /* Comfortable line-height on small screens */
+  html { scroll-behavior: smooth; }
+  /* Improve readability on small screens */
+  .prose { @apply text-[1rem] md:text-[1.05rem]; }
+}
+
+/* ---------- Components ---------- */
+@layer components {
+  .line-clamp-3 {
+    display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; -webkit-line-clamp: 3;
+  }
+  .callout { @apply rounded-xl border p-4 bg-emerald-50 dark:bg-emerald-900/20; }
+  .badge   { @apply inline-block text-[11px] uppercase tracking-wide bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded; }
+
+  /* Buttons */
+  .btn { @apply inline-flex items-center justify-center px-4 py-2 rounded-md font-semibold transition; }
+  .btn-primary { @apply btn bg-emerald-600 text-white hover:bg-emerald-700; }
+  .btn-white   { @apply btn bg-white text-black border border-gray-300 hover:bg-gray-100; }
+  .btn-black   { @apply btn bg-black text-white hover:bg-gray-800; }
+  .btn-ghost   { @apply btn border border-gray-400 bg-transparent text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800; }
+
+  .card { @apply border rounded-2xl overflow-hidden hover:shadow-lg transition; }
+
+  .prose table { @apply w-full text-sm border-collapse my-4; display: block; overflow-x: auto; }
+  .prose pre { @apply rounded-xl border bg-gray-50 dark:bg-gray-900 p-4 overflow-x-auto my-4; }
+
+}

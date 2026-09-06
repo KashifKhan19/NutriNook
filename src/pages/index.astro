@@ -1,0 +1,164 @@
+---
+import Base from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+// Fetch and sort all posts (newest first)
+const allPosts = (await getCollection('posts'))
+  .filter((p) => !!p.data.title)
+  .sort((a, b) => b.data.date.localeCompare(a.data.date));
+
+// Image helper (Unsplash params + fallback)
+const imgSrc = (url?: string) => {
+  if (!url) return '/images/placeholder.svg';
+  return url.includes('images.unsplash.com')
+    ? `${url}${url.includes('?') ? '&' : '?'}auto=format&fit=crop&w=1200&q=80`
+    : url;
+};
+
+// Site categories used on homepage (categorySlug must match your posts)
+const CATEGORIES = [
+  { slug: 'cooking',   name: 'Cooking & Recipes',        icon: '/images/cooking.png' },
+  { slug: 'fitness',   name: 'Fitness & Health',         icon: '/images/fitness.png' },
+  { slug: 'tech',      name: 'Tech & Programming',       icon: '/images/tech.png' },
+  { slug: 'lifestyle', name: 'Lifestyle & Productivity', icon: '/images/lifestyle.png' },
+];
+
+// Featured = most recent post
+const featured = allPosts[0];
+
+// Recent posts grid
+const recent = allPosts.slice(0, 9);
+
+// Build ItemList JSON-LD for recent posts (safe to inject with set:html)
+const itemListLd = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "itemListElement": recent.map((p, i) => ({
+    "@type": "ListItem",
+    "position": i + 1,
+    "url": new URL(`/blog/${p.slug}/`, Astro.site ?? Astro.url).toString(),
+    "name": p.data.title
+  }))
+};
+---
+
+<Base
+  title="NutriNook — Healthy Cooking, Fitness, Tech & Lifestyle"
+  description="NutriNook is your hub for healthy cooking & meal prep, fitness & wellness, practical tech & programming, and everyday lifestyle tips. Actionable guides, no fluff."
+  image="/images/social-banner.png"
+>
+  <!-- HERO -->
+  <section class="rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-10 md:p-16 mb-10">
+    <div class="max-w-3xl">
+      <p class="text-sm uppercase tracking-wide opacity-90">Welcome</p>
+      <h1 class="text-4xl md:text-5xl font-extrabold leading-tight mt-2">
+        NutriNook — your hub for Cooking, Fitness, Tech & Lifestyle
+      </h1>
+      <p class="text-lg md:text-xl mt-4 opacity-95">
+        Actionable tips, honest guides, and no fluff. Learn faster. Live better.
+      </p>
+      <div class="mt-6 flex gap-3">
+        <a href="/blog" class="inline-block bg-white text-emerald-700 px-5 py-3 rounded-md font-semibold shadow hover:bg-gray-100">Explore Blogs</a>
+        <a href="/search" class="inline-block bg-black/20 backdrop-blur px-5 py-3 rounded-md font-semibold hover:bg-black/30">Quick Search</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURED -->
+  {featured && (
+    <section class="mb-12">
+      <h2 class="text-2xl font-bold mb-4">Featured</h2>
+      <a href={`/blog/${featured.slug}/`} class="group grid md:grid-cols-3 gap-6 border rounded-2xl overflow-hidden hover:shadow-lg transition">
+        <img
+          src={imgSrc(featured.data.hero)}
+          alt={featured.data.alt ?? featured.data.title}
+          class="w-full h-56 md:h-full object-cover md:col-span-1"
+          loading="lazy"
+          onerror="this.onerror=null;this.src='/images/placeholder.svg';"
+        />
+        <div class="p-6 md:col-span-2">
+          <p class="text-[11px] uppercase tracking-wide text-emerald-600">{featured.data.category}</p>
+          <h3 class="text-2xl font-extrabold mt-1 group-hover:underline">{featured.data.title}</h3>
+          <p class="text-sm text-gray-700 dark:text-gray-300 mt-2">{featured.data.description}</p>
+          <p class="text-xs text-gray-500 mt-3">{featured.data.date}</p>
+        </div>
+      </a>
+    </section>
+  )}
+
+  <!-- CATEGORY TILES -->
+  <section class="py-6">
+    <h2 class="text-2xl font-bold text-center mb-6">Explore by Category</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+      {CATEGORIES.map((cat) => (
+        <a href={`/blog/category/${cat.slug}`} class="group block bg-white dark:bg-gray-900 rounded-xl border border-black/5 dark:border-white/10 shadow-sm p-6 text-center hover:shadow-md transition">
+          <img src={cat.icon} width="64" height="64" class="mx-auto mb-3 w-16 h-16 object-contain" alt={`${cat.name} icon`} />
+          <h3 class="font-semibold group-hover:text-emerald-600">{cat.name}</h3>
+          <p class="text-[12px] text-gray-600 dark:text-gray-400 mt-1">See posts →</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- LATEST BY CATEGORY (3 each) -->
+  {CATEGORIES.map((cat) => {
+    const subset = allPosts.filter((p) => p.data.categorySlug === cat.slug).slice(0, 3);
+    if (!subset.length) return null;
+    return (
+      <section class="my-10">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xl font-bold">{cat.name}</h2>
+          <a href={`/blog/category/${cat.slug}`} class="text-emerald-700 text-sm hover:underline">View all →</a>
+        </div>
+        <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
+          {subset.map((p) => (
+            <a href={`/blog/${p.slug}/`} class="group border rounded-2xl overflow-hidden hover:shadow-lg transition">
+              <img
+                src={imgSrc(p.data.hero)}
+                alt={p.data.alt ?? p.data.title}
+                class="w-full h-44 object-cover"
+                loading="lazy"
+                onerror="this.onerror=null;this.src='/images/placeholder.svg';"
+              />
+              <div class="p-4">
+                <p class="text-[11px] uppercase tracking-wide text-emerald-600">{p.data.category}</p>
+                <h3 class="font-semibold mt-1 group-hover:underline">{p.data.title}</h3>
+                <p class="text-sm text-gray-700 dark:text-gray-300 line-clamp-3">{p.data.description}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    );
+  })}
+
+  <!-- RECENT POSTS -->
+  <section class="mt-12">
+    <h2 class="text-2xl font-bold mb-4">Recent Posts</h2>
+    <div class="grid md:grid-cols-3 gap-6">
+      {recent.map((p) => (
+        <a href={`/blog/${p.slug}/`} class="group border rounded-2xl overflow-hidden hover:shadow-lg transition">
+          <img
+            src={imgSrc(p.data.hero)}
+            alt={p.data.alt ?? p.data.title}
+            class="w-full h-40 object-cover"
+            loading="lazy"
+            onerror="this.onerror=null;this.src='/images/placeholder.svg';"
+          />
+          <div class="p-4">
+            <p class="text-[11px] uppercase tracking-wide text-emerald-600">{p.data.category}</p>
+            <h3 class="text-bold text-lg mt-1 group-hover:underline">{p.data.title}</h3>
+            <p class="text-sm text-gray-700 dark:text-gray-300 line-clamp-3">{p.data.description}</p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- JSON-LD: ItemList of recent posts (fixed) -->
+  <script
+    type="application/ld+json"
+    is:inline
+    set:html={JSON.stringify(itemListLd, null, 2)}
+  />
+</Base>

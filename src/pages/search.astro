@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/BaseLayout.astro';
+---
+<Base title="Search | NutriNook" description="Search every NutriNook guide on cooking, fitness, tech, and lifestyle." noindex>
+  <h1 class="text-2xl font-bold mb-4">Search</h1>
+  <input id="q" placeholder="Search posts..." class="w-full border rounded-md p-3 mb-2 bg-transparent" />
+  <p id="count" class="text-sm text-gray-600 dark:text-gray-400 mb-4"></p>
+  <ul id="results" class="space-y-3"></ul>
+
+  <script>
+    import Fuse from 'fuse.js';
+
+    const ul = document.getElementById('results');
+    const q = document.getElementById('q');
+    const count = document.getElementById('count');
+
+    let fuse = null;
+    let all = [];
+
+    function render(list) {
+      count.textContent = list.length ? `${list.length} result(s)` : q.value ? 'No results — try a different word' : '';
+      ul.innerHTML = list
+        .map(
+          (i) => `
+        <li>
+          <a class="text-emerald-700 dark:text-emerald-400 font-medium hover:underline" href="${i.url}">${i.title}</a>
+          <p class="text-sm text-gray-600 dark:text-gray-400">${i.description}</p>
+        </li>
+      `
+        )
+        .join('');
+    }
+
+    // Read a search term from the URL (?q=...) so links like "#tag" on a post
+    // page land directly on filtered results instead of an empty search box.
+    const initialQuery = new URLSearchParams(location.search).get('q') || '';
+
+    async function loadIndex() {
+      try {
+        const res = await fetch('/api/search.json', { cache: 'no-store' });
+        all = await res.json();
+        // Fuzzy, typo-tolerant search across title + description, weighted
+        // toward the title — a real improvement over a plain substring match.
+        fuse = new Fuse(all, {
+          keys: [
+            { name: 'title', weight: 0.7 },
+            { name: 'description', weight: 0.3 },
+          ],
+          threshold: 0.3,
+          ignoreLocation: true,
+          includeScore: true,
+        });
+        if (initialQuery) {
+          q.value = initialQuery;
+          render(search(initialQuery));
+        } else {
+          render(all);
+        }
+      } catch (e) {
+        console.error('Failed to load search index', e);
+        render([]);
+      }
+    }
+
+    // Fuse's threshold alone still lets a lot of weak matches through for
+    // short, common words — cap it with an explicit score cutoff so
+    // searching "git" doesn't return every post on the site.
+    function search(term) {
+      if (!fuse) return [];
+      return fuse
+        .search(term)
+        .filter((r) => r.score === undefined || r.score <= 0.4)
+        .map((r) => r.item);
+    }
+
+    q.addEventListener('input', () => {
+      const v = q.value.trim();
+      render(v ? search(v) : all);
+    });
+
+    loadIndex();
+  </script>
+</Base>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="32" viewBox="0 0 320 56" fill="none">
+  <!-- Mark -->
+  <g>
+    <circle cx="28" cy="28" r="26" fill="#10B981"></circle>
+    <path d="M18 30c6-8 18-8 24 0" stroke="white" stroke-width="3" stroke-linecap="round"></path>
+    <circle cx="28" cy="20" r="5" fill="white"></circle>
+  </g>
+  <!-- Wordmark (uses currentColor so it adapts to dark mode) -->
+  <g transform="translate(60,10)">
+    <text x="0" y="24" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial" font-weight="800" font-size="22" fill="currentColor" letter-spacing=".2">
+      NutriNook
+    </text>
+    <rect x="0" y="30" width="92" height="4" rx="2" fill="#10B981" opacity=".9"></rect>
+  </g>
+</svg>

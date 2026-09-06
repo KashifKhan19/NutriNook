@@ -1,0 +1,183 @@
+---
+import Base from './BaseLayout.astro';
+
+interface PostData {
+  title: string;
+  description: string;
+  date: string;
+  author?: string;
+  category?: string;
+  categorySlug?: string;
+  tags?: string[];
+  hero?: string;
+  alt?: string;
+  readingTime?: string;
+}
+
+interface Props {
+  data: PostData;
+  headings?: { depth: number; slug: string; text: string }[];
+  content: any;
+  prev?: any;
+  next?: any;
+  related?: any[];
+}
+
+const { data, headings = [], content: Content, prev, next, related = [] } = Astro.props;
+
+const title = data?.title ?? 'Untitled';
+const desc  = data?.description ?? '';
+const hero  = data?.hero ?? '/images/placeholder.svg';
+const alt   = data?.alt ?? title;
+const date  = data?.date ?? '';
+const cat   = data?.category ?? '';
+const read  = data?.readingTime;
+
+const imgSrc = (url?: string) => {
+  if (!url) return '/images/placeholder.svg';
+  return url.includes('images.unsplash.com')
+    ? `${url}${url.includes('?') ? '&' : '?'}auto=format&fit=crop&w=1600&q=80`
+    : url;
+};
+
+// JSON-LD Article schema (safe to inject with set:html)
+const articleLd = {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": title,
+  "description": desc,
+  "datePublished": date,
+  "dateModified": date,
+  "author": {
+    "@type": "Person",
+    "name": data.author || "NutriNook"
+  },
+  "articleSection": cat,
+  "image": Array.isArray(hero) ? hero : [imgSrc(hero)],
+  "mainEntityOfPage": Astro.url.href
+};
+---
+
+<Base
+  title={`${title} | NutriNook`}
+  description={desc}
+  image={imgSrc(hero)}
+  type="article"
+  publishedTime={date}
+  modifiedTime={date}
+>
+  <!-- JSON-LD for Article (Astro-safe) -->
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(articleLd, null, 2)} />
+
+  <!-- Breadcrumbs -->
+  <nav class="text-sm mb-4 text-gray-600 dark:text-gray-300">
+    <a href="/" class="hover:underline">Home</a> ›
+    <a href="/blog" class="hover:underline">Blog</a> ›
+    {cat ? <a href={`/blog/category/${data.categorySlug ?? ''}`} class="hover:underline">{cat}</a> : 'Post'}
+  </nav>
+
+  <!-- Hero -->
+  <div class="relative mb-6 overflow-hidden rounded-2xl ring-1 ring-black/5 dark:ring-white/10">
+    <img
+      src={imgSrc(hero)}
+      alt={alt}
+      class="w-full h-72 md:h-[22rem] object-cover"
+      loading="eager"
+      sizes="(max-width: 768px) 100vw, 1200px"
+      onerror="this.onerror=null;this.src='/images/placeholder.png';"
+    />
+    <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-black/10"></div>
+    <div class="absolute bottom-0 p-6 md:p-8 text-white">
+      {cat && <span class="inline-block text-[11px] tracking-wide uppercase bg-emerald-500/90 px-2 py-1 rounded">{cat}</span>}
+      <h1 class="text-2xl md:text-4xl font-extrabold mt-3 drop-shadow">{title}</h1>
+      <p class="opacity-90 text-sm mt-1">{date}{read ? ` • ${read}` : ''}</p>
+    </div>
+  </div>
+
+  <article class="grid grid-cols-1 md:grid-cols-[1fr,280px] gap-6 md:gap-8">
+    <div class="prose dark:prose-invert max-w-none">
+      <Content />
+    </div>
+
+    <aside class="space-y-6">
+      {headings.filter(h => h.depth <= 3).length > 0 && (
+        <div class="hidden md:block rounded-xl border border-black/5 dark:border-white/10 p-4 sticky top-24">
+          <p class="font-semibold mb-2">On this page</p>
+          <ul class="space-y-1 text-sm">
+            {headings.filter(h => h.depth <= 3).map(h => (
+              <li class={`pl-${(h.depth-1)*3}`}>
+                <a href={`#${h.slug}`} class="hover:underline">{h.text}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div class="rounded-xl border border-black/5 dark:border-white/10 p-4">
+        <p class="font-semibold mb-2">Share</p>
+        <div class="flex gap-2">
+          <a class="btn-black" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(Astro.url.href)}`} target="_blank" rel="noopener">X/Twitter</a>
+          <a class="btn-black" style="background:#1877f2" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(Astro.url.href)}`} target="_blank" rel="noopener">Facebook</a>
+          <button class="btn-ghost" onclick="navigator.clipboard.writeText(location.href); this.textContent='Copied!';">Copy link</button>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-black/5 dark:border-white/10 p-4">
+        <p class="font-semibold">About the author</p>
+        <p class="text-sm text-gray-600 dark:text-gray-300 mt-1">
+          {data.author ?? 'NutriNook'} writes practical guides on healthy cooking, fitness, tech, and lifestyle.
+        </p>
+      </div>
+    </aside>
+  </article>
+
+  {data.tags?.length ? (
+    <div class="mt-8 flex flex-wrap gap-2">
+      {data.tags.map(t => (
+        <a href={`/search?q=${encodeURIComponent(t)}`} class="text-xs px-2 py-1 rounded-full border">#{t}</a>
+      ))}
+    </div>
+  ) : null}
+
+  {(prev || next) && (
+    <div class="mt-10 grid md:grid-cols-2 gap-4">
+      {prev ? (
+        <a href={`/blog/${prev.slug}/`} class="block rounded-xl border p-4 hover:shadow">
+          <p class="text-xs text-gray-500">Previous</p>
+          <p class="font-semibold">{prev.data.title}</p>
+        </a>
+      ) : <div></div>}
+      {next ? (
+        <a href={`/blog/${next.slug}/`} class="block rounded-xl border p-4 hover:shadow text-right">
+          <p class="text-xs text-gray-500">Next</p>
+          <p class="font-semibold">{next.data.title}</p>
+        </a>
+      ) : <div></div>}
+    </div>
+  )}
+
+  {related.length > 0 && (
+    <section class="mt-12">
+      <h2 class="text-xl font-bold mb-4">Related Posts</h2>
+      <div class="grid md:grid-cols-3 gap-6">
+        {related.map(p => (
+          <a href={`/blog/${p.slug}/`} class="card">
+            <img
+              src={imgSrc(p.data.hero)}
+              alt={p.data.alt ?? p.data.title}
+              class="w-full h-40 object-cover"
+              loading="lazy"
+              sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 400px"
+              onerror="this.onerror=null;this.src='/images/placeholder.svg';"
+            />
+            <div class="p-4">
+              <p class="text-[11px] uppercase tracking-wide text-emerald-600">{p.data.category}</p>
+              <h3 class="font-semibold mt-1 group-hover:underline">{p.data.title}</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 line-clamp-3">{p.data.description}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</Base>

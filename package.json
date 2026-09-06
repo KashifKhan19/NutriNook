@@ -1,0 +1,23 @@
+{
+  "name": "nutrinook",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --open",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^4.3.4",
+    "@astrojs/tailwind": "^6.0.2",
+    "astro": "^5.13.3",
+    "autoprefixer": "^10.4.20",
+    "fuse.js": "^7.0.0",
+    "postcss": "^8.4.41",
+    "tailwindcss": "^3.4.7"
+  },
+  "devDependencies": {
+    "@astrojs/sitemap": "^3.5.1"
+  }
+}

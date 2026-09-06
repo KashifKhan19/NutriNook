@@ -1,0 +1,43 @@
+---
+import { getCollection, getEntryBySlug } from 'astro:content';
+import PostLayout from '../../layouts/PostLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts');
+  return posts.map((p) => ({ params: { slug: p.slug } }));
+}
+
+const { slug } = Astro.params;
+const entry = await getEntryBySlug('posts', String(slug));
+if (!entry) throw new Error(`Post not found: ${slug}`);
+
+const { Content, headings } = await entry.render();
+const data = entry.data;
+
+const all = (await getCollection('posts'))
+  .sort((a,b) => b.data.date.localeCompare(a.data.date));
+const idx = all.findIndex(p => p.slug === entry.slug);
+const prev = idx > 0 ? all[idx-1] : null;
+const next = idx < all.length-1 ? all[idx+1] : null;
+
+const sameTags = all.filter(p =>
+  p.slug !== entry.slug &&
+  p.data.categorySlug === data.categorySlug &&
+  Array.isArray(p.data.tags) &&
+  Array.isArray(data.tags) &&
+  p.data.tags.some(t => data.tags!.includes(t))
+);
+
+const related = (sameTags.length ? sameTags : all.filter(p =>
+  p.slug !== entry.slug && p.data.categorySlug === data.categorySlug
+)).slice(0,3);
+---
+
+<PostLayout
+  data={data}
+  headings={headings}
+  content={Content}
+  prev={prev}
+  next={next}
+  related={related}
+/>
