@@ -28,6 +28,7 @@ const absoluteImage = image?.startsWith('http')
   : (Astro.site ? new URL(image, Astro.site) : new URL(image, Astro.url)).toString();
 
 import "../styles/global.css";
+import Analytics from '@vercel/analytics/astro';
 ---
 
 <!doctype html>
@@ -198,5 +199,7 @@ import "../styles/global.css";
         });
       })();
     </script>
+
+    <Analytics />
   </body>
 </html>
